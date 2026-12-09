@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CineMatch 🎬
 
-## Getting Started
+**Film keşif ve gelişmiş filtreleme platformu.** Türe, yayın yılına, puana ve süreye göre film
+keşfedin; oyuncu, yönetmen ve görselleriyle film detaylarını inceleyin; favorilerinizi ve izleme
+listenizi yönetin.
 
-First, run the development server:
+[![CI](https://github.com/ZemCENG/cinematch/actions/workflows/ci.yml/badge.svg)](https://github.com/ZemCENG/cinematch/actions/workflows/ci.yml)
+![Next.js](https://img.shields.io/badge/Next.js-16-black)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8)
+
+## Özellikler
+
+| ID    | Gereksinim     | Nasıl karşılanıyor                                                    |
+| ----- | -------------- | --------------------------------------------------------------------- |
+| FR-01 | Film listeleme | Ana sayfa TMDB `discover/movie` üzerinden popüler filmleri getirir    |
+| FR-02 | Film arama     | 400 ms debounce'lu arama kutusu, `search/movie`                       |
+| FR-03 | Tür filtreleme | Türler TMDB'den dinamik gelir, birden çok tür seçilebilir             |
+| FR-04 | Puan filtresi  | Min/maks puan; güvenilir sonuç için asgari oy sayısı otomatik eklenir |
+| FR-05 | Yıl filtresi   | Yayın yılı aralığı (`primary_release_date`)                           |
+| FR-06 | Süre filtresi  | Dakika aralığı (`with_runtime`)                                       |
+| FR-07 | Sıralama       | Popülerlik, puan, en yeni, en eski, oy sayısı                         |
+| FR-08 | Film detayları | Oyuncular, yönetmen, açıklama, görseller, fragman ve öneriler         |
+| FR-09 | Favoriler      | Tek tıkla ekle/çıkar, ayrı sayfa, sekmeler arası senkron              |
+| FR-10 | İzleme listesi | Favorilerle aynı altyapı, ayrı liste                                  |
+
+**Tüm filtreleme TMDB tarafında yapılır.** Binlerce film indirilip tarayıcıda süzülmez; filtreler
+doğrudan Discover parametrelerine çevrilir.
+
+### Teknik olmayan gereksinimler
+
+- **Güvenlik:** TMDB anahtarı yalnızca sunucuda kullanılır (`server-only` modülleri). Tarayıcı
+  TMDB'ye hiç istek atmaz; anahtar URL'ye değil `Authorization` başlığına konur.
+- **Performans:** Sunucu tarafı önbellek (`"use cache"`, türler 1 gün, listeler/detaylar 1 saat),
+  Partial Prerendering ile anında açılan sayfa iskeleti, `next/image` ile optimize görseller.
+- **Kullanılabilirlik:** Mobil öncelikli responsive tasarım, klavye erişimi, ARIA etiketleri,
+  "içeriğe geç" bağlantısı.
+- **Hata yönetimi:** Tüm TMDB hataları tipli `TmdbError`'a dönüştürülür; kullanıcı anlaşılır bir
+  mesaj ve "Tekrar dene" düğmesi görür. Bozuk URL parametreleri sayfayı kırmaz, sessizce atlanır.
+- **Bakım kolaylığı:** Arayüz, veri erişimi ve kalıcı depolama katmanları arayüzlerle ayrılmıştır.
+  Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Kod kalitesi:** TypeScript strict, Zod ile çalışma zamanı doğrulaması, ESLint, Prettier,
+  Vitest birim testleri, GitHub Actions CI.
+
+## Hızlı başlangıç
+
+Gereksinimler: Node.js 20.9+ (önerilen 22) ve ücretsiz bir [TMDB hesabı](https://www.themoviedb.org/signup).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/ZemCENG/cinematch.git
+cd cinematch
+npm install
+cp .env.example .env.local   # TMDB_ACCESS_TOKEN değerini doldurun
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`TMDB_ACCESS_TOKEN` için [TMDB API ayarları](https://www.themoviedb.org/settings/api) sayfasındaki
+**API Read Access Token** (v4) değerini kullanın. `NEXT_PUBLIC_` önekiyle tanımlamayın; aksi halde
+anahtar tarayıcıya gider.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Komutlar
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Komut            | Açıklama                      |
+| ---------------- | ----------------------------- |
+| `npm run dev`    | Geliştirme sunucusu           |
+| `npm run build`  | Üretim derlemesi              |
+| `npm run check`  | Lint + tip kontrolü + testler |
+| `npm test`       | Vitest birim testleri         |
+| `npm run format` | Prettier ile biçimlendirme    |
 
-## Learn More
+## Proje yapısı
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+├── app/                      # Next.js App Router: sayfalar, hata ve 404 ekranları
+│   ├── page.tsx              # Keşfet (arama + filtre + sıralama)
+│   ├── movie/[id]/page.tsx   # Film detayı
+│   ├── favorites/ watchlist/ # Kişisel listeler
+├── components/               # Sunum bileşenleri (discover/ altında filtre arayüzü)
+├── lib/
+│   ├── filters/              # URL ⇄ filtre dönüşümü (Zod), sabitler
+│   ├── movies/               # MovieRepository arayüzü + composition root
+│   ├── tmdb/                 # TMDB adaptörü: HTTP istemcisi, şemalar, eşleyiciler, önbellek
+│   └── library/              # Favoriler/izleme listesi: model, store, depolama adaptörleri
+├── types/                    # Alan (domain) tipleri
+└── env.ts                    # Sunucu ortam değişkenleri doğrulaması
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Yol haritası
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [ ] Kullanıcı hesabı (Auth.js) ve listelerin veritabanında saklanması (`LibraryStorage` adaptörü)
+- [ ] Sonsuz kaydırma
+- [ ] "Bu akşam ne izlesem?" rastgele öneri
+- [ ] Yayın platformu filtresi (TMDB `with_watch_providers`, Türkiye bölgesi)
+- [ ] Playwright ile uçtan uca testler
+- [ ] Vercel'e deploy ve canlı demo linki
 
-## Deploy on Vercel
+## Lisans ve atıf
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT. Film verileri ve görseller [TMDB](https://www.themoviedb.org) tarafından sağlanır. Bu ürün TMDB
+API'sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.
