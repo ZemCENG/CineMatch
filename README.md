@@ -11,18 +11,20 @@ listenizi yönetin.
 
 ## Özellikler
 
-| ID    | Gereksinim     | Nasıl karşılanıyor                                                    |
-| ----- | -------------- | --------------------------------------------------------------------- |
-| FR-01 | Film listeleme | Ana sayfa TMDB `discover/movie` üzerinden popüler filmleri getirir    |
-| FR-02 | Film arama     | 400 ms debounce'lu arama kutusu, `search/movie`                       |
-| FR-03 | Tür filtreleme | Türler TMDB'den dinamik gelir, birden çok tür seçilebilir             |
-| FR-04 | Puan filtresi  | Min/maks puan; güvenilir sonuç için asgari oy sayısı otomatik eklenir |
-| FR-05 | Yıl filtresi   | Yayın yılı aralığı (`primary_release_date`)                           |
-| FR-06 | Süre filtresi  | Dakika aralığı (`with_runtime`)                                       |
-| FR-07 | Sıralama       | Popülerlik, puan, en yeni, en eski, oy sayısı                         |
-| FR-08 | Film detayları | Oyuncular, yönetmen, açıklama, görseller, fragman ve öneriler         |
-| FR-09 | Favoriler      | Tek tıkla ekle/çıkar, ayrı sayfa, sekmeler arası senkron              |
-| FR-10 | İzleme listesi | Favorilerle aynı altyapı, ayrı liste                                  |
+| ID    | Gereksinim     | Nasıl karşılanıyor                                                                                               |
+| ----- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| FR-01 | Film listeleme | Ana sayfa TMDB `discover/movie` üzerinden popüler filmleri getirir                                               |
+| FR-02 | Film arama     | 400 ms debounce'lu arama kutusu, `search/movie`                                                                  |
+| FR-03 | Tür filtreleme | Türler TMDB'den dinamik gelir, birden çok tür seçilebilir                                                        |
+| FR-04 | Puan filtresi  | Min/maks puan; güvenilir sonuç için asgari oy sayısı otomatik eklenir                                            |
+| FR-05 | Yıl filtresi   | Yayın yılı aralığı (`primary_release_date`)                                                                      |
+| FR-06 | Süre filtresi  | Dakika aralığı (`with_runtime`)                                                                                  |
+| FR-11 | Ülke ve dil    | Yapım ülkesi, orijinal dil (dahil et / hariç tut), hazır seçimler (Hollywood, Türk, Avrupa, Asya, Asya'yı gizle) |
+| FR-12 | Oy sayısı      | Varsayılan en az 50 oy; kullanıcı değiştirebilir, 0 ile kapatılır                                                |
+| FR-07 | Sıralama       | Popülerlik, puan, en yeni, en eski, oy sayısı                                                                    |
+| FR-08 | Film detayları | Oyuncular, yönetmen, açıklama, görseller, fragman ve öneriler                                                    |
+| FR-09 | Favoriler      | Tek tıkla ekle/çıkar, ayrı sayfa, sekmeler arası senkron                                                         |
+| FR-10 | İzleme listesi | Favorilerle aynı altyapı, ayrı liste                                                                             |
 
 **Tüm filtreleme TMDB tarafında yapılır.** Binlerce film indirilip tarayıcıda süzülmez; filtreler
 doğrudan Discover parametrelerine çevrilir.

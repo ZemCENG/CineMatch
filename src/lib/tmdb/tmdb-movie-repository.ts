@@ -7,7 +7,12 @@ import type { MovieFilters } from "@/lib/filters/schema";
 import { toDiscoverQuery } from "./discover-query";
 import { TmdbError } from "./errors";
 import { toMovieDetails, toPaginatedMovies } from "./mappers";
-import { genreListSchema, movieDetailsSchema, pagedMoviesSchema } from "./schemas";
+import {
+  genreListSchema,
+  languageListSchema,
+  movieDetailsSchema,
+  pagedMoviesSchema,
+} from "./schemas";
 
 /*
  * TMDB adapter for `MovieRepository`.
@@ -25,13 +30,24 @@ async function getGenres(): Promise<Genre[]> {
   return data.genres;
 }
 
+/** Every original-language code TMDB uses; needed to express exclusions. */
+async function getLanguageCodes(): Promise<string[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("tmdb:languages");
+  const data = await tmdbFetch("/configuration/languages", languageListSchema);
+  return data.map((l) => l.iso_639_1).sort();
+}
+
 async function discover(filters: MovieFilters): Promise<Paginated<MovieSummary>> {
   "use cache";
   cacheLife("hours");
   cacheTag("tmdb:discover");
+  const needsLanguageList = filters.excludeLanguages.length > 0 && filters.languages.length === 0;
+  const allLanguages = needsLanguageList ? await getLanguageCodes() : [];
   // Built inside the cache scope: "newest" reads the current date, which
   // Cache Components only allows in cached or request-time code.
-  const query = toDiscoverQuery(filters, new Date());
+  const query = toDiscoverQuery(filters, new Date(), allLanguages);
   const data = await tmdbFetch("/discover/movie", pagedMoviesSchema, query);
   return toPaginatedMovies(data);
 }

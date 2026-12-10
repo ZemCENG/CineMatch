@@ -79,3 +79,6 @@ export const movieDetailsSchema = movieResultSchema.omit({ genre_ids: true }).ex
 export type TmdbMovieResult = z.infer<typeof movieResultSchema>;
 export type TmdbPagedMovies = z.infer<typeof pagedMoviesSchema>;
 export type TmdbMovieDetails = z.infer<typeof movieDetailsSchema>;
+
+/** `GET /configuration/languages` */
+export const languageListSchema = z.array(z.object({ iso_639_1: z.string() }));

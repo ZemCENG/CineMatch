@@ -13,9 +13,34 @@ describe("parseFilters", () => {
       yearTo: undefined,
       runtimeMin: undefined,
       runtimeMax: undefined,
+      countries: [],
+      languages: [],
+      excludeLanguages: [],
+      minVotes: undefined,
       sort: DEFAULT_SORT,
       page: 1,
     });
+  });
+
+  it("parses country, language and vote filters", () => {
+    const f = parseFilters({
+      country: "us, tr,TR,xyz",
+      lang: "EN,ko",
+      notLang: "ko,ja",
+      votes: "200",
+    });
+    expect(f.countries).toEqual(["TR", "US"]);
+    // "ko" is both wanted and excluded: exclusion wins.
+    expect(f.languages).toEqual(["en"]);
+    expect(f.excludeLanguages).toEqual(["ja", "ko"]);
+    expect(f.minVotes).toBe(200);
+  });
+
+  it("drops invalid region codes and vote counts", () => {
+    const f = parseFilters({ country: "1,usa,", lang: "english", votes: "-5" });
+    expect(f.countries).toEqual([]);
+    expect(f.languages).toEqual([]);
+    expect(f.minVotes).toBeUndefined();
   });
 
   it("parses every supported filter", () => {
@@ -86,7 +111,16 @@ describe("serializeFilters", () => {
   });
 
   it("round-trips through parseFilters", () => {
-    const original = parseFilters({ genres: "28,35", yearFrom: "2000", sort: "newest", page: "2" });
+    const original = parseFilters({
+      genres: "28,35",
+      yearFrom: "2000",
+      country: "US,GB",
+      lang: "en",
+      notLang: "ja",
+      votes: "0",
+      sort: "newest",
+      page: "2",
+    });
     expect(parseFilters(new URLSearchParams(serializeFilters(original)))).toEqual(original);
   });
 });
@@ -95,5 +129,7 @@ describe("hasActiveFilters", () => {
   it("ignores search text, sort and page", () => {
     expect(hasActiveFilters(parseFilters({ q: "x", sort: "rating", page: "4" }))).toBe(false);
     expect(hasActiveFilters(parseFilters({ runtimeMax: "100" }))).toBe(true);
+    expect(hasActiveFilters(parseFilters({ notLang: "ja" }))).toBe(true);
+    expect(hasActiveFilters(parseFilters({ votes: "0" }))).toBe(true);
   });
 });

@@ -2,6 +2,7 @@
 
 import type { Genre } from "@/types/movie";
 import { type MovieFilters, serializeFilters } from "@/lib/filters/schema";
+import { ActiveFilters } from "./active-filters";
 import { FilterPanel } from "./filter-panel";
 import { SearchBox } from "./search-box";
 import { SortSelect } from "./sort-select";
@@ -49,12 +50,15 @@ export function DiscoverControls({ filters, genres }: Props) {
           </button>
         </p>
       ) : (
-        <FilterPanel
-          key={panelKey}
-          filters={filters}
-          genres={genres}
-          onApply={(patch) => navigate(patch)}
-        />
+        <>
+          <FilterPanel
+            key={panelKey}
+            filters={filters}
+            genres={genres}
+            onApply={(patch) => navigate(patch)}
+          />
+          <ActiveFilters filters={filters} genres={genres} onChange={(patch) => navigate(patch)} />
+        </>
       )}
     </section>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_VOTES_FOR_RATING } from "@/lib/filters/constants";
+import { DEFAULT_MIN_VOTES, MIN_VOTES_FOR_RATING } from "@/lib/filters/constants";
 import { parseFilters } from "@/lib/filters/schema";
 import { toDiscoverQuery } from "./discover-query";
 
@@ -12,7 +12,37 @@ describe("toDiscoverQuery", () => {
       include_video: false,
       page: 1,
       sort_by: "popularity.desc",
+      "vote_count.gte": DEFAULT_MIN_VOTES,
     });
+  });
+
+  it("lets an explicit vote count override the defaults", () => {
+    expect(toDiscoverQuery(parseFilters({ votes: "0" }), today)["vote_count.gte"]).toBe(0);
+    expect(
+      toDiscoverQuery(parseFilters({ votes: "10", sort: "rating" }), today)["vote_count.gte"],
+    ).toBe(10);
+  });
+
+  it("ORs countries and languages together", () => {
+    expect(toDiscoverQuery(parseFilters({ country: "US,GB", lang: "en,fr" }), today)).toMatchObject(
+      {
+        with_origin_country: "GB|US",
+        with_original_language: "en|fr",
+      },
+    );
+  });
+
+  it("expresses language exclusion as every other known language", () => {
+    const all = ["en", "fr", "ja", "ko", "tr", "xx"];
+    expect(
+      toDiscoverQuery(parseFilters({ notLang: "ja,ko" }), today, all).with_original_language,
+    ).toBe("en|fr|tr|xx");
+  });
+
+  it("ignores exclusion when no language list is available", () => {
+    expect(
+      toDiscoverQuery(parseFilters({ notLang: "ja" }), today).with_original_language,
+    ).toBeUndefined();
   });
 
   it("pushes every filter down to TMDB", () => {
