@@ -4,7 +4,7 @@ import { LibraryToggle } from "./library-toggle";
 import { MoviePoster } from "./movie-poster";
 import { RatingBadge } from "./rating-badge";
 
-export function MovieCard({ movie, priority }: { movie: MovieSummary; priority?: boolean }) {
+export function MovieCard({ movie, eager }: { movie: MovieSummary; eager?: boolean }) {
   const snapshot = {
     id: movie.id,
     title: movie.title,
@@ -22,7 +22,7 @@ export function MovieCard({ movie, priority }: { movie: MovieSummary; priority?:
         <MoviePoster
           path={movie.posterPath}
           title={movie.title}
-          priority={priority}
+          eager={eager}
           className="transition duration-300 group-hover:brightness-110 group-hover:ring-2 group-hover:ring-amber-400/60"
         />
         <h3 className="mt-2 line-clamp-1 text-sm font-medium text-zinc-100">{movie.title}</h3>

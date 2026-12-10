@@ -70,8 +70,8 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
             src={backdrop}
             alt=""
             fill
-            priority
-            sizes="100vw"
+            loading="eager"
+            sizes="(max-width: 1280px) 100vw, 1280px"
             className="object-cover opacity-30"
           />
         )}
@@ -82,7 +82,7 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
             title={movie.title}
             size="w500"
             sizes="(max-width: 640px) 60vw, 300px"
-            priority
+            preload
             className="w-48 shrink-0 shadow-2xl sm:w-64"
           />
           <div className="max-w-2xl space-y-4">
@@ -176,7 +176,7 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
           <h2 id="recs-heading" className="mb-4 text-xl font-semibold">
             Bunları da sevebilirsiniz
           </h2>
-          <MovieGrid movies={movie.recommendations.slice(0, 10)} />
+          <MovieGrid movies={movie.recommendations.slice(0, 10)} eager={false} />
         </section>
       )}
     </article>

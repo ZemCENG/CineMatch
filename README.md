@@ -44,7 +44,7 @@ doğrudan Discover parametrelerine çevrilir.
 
 ## Hızlı başlangıç
 
-Gereksinimler: Node.js 20.9+ (önerilen 22) ve ücretsiz bir [TMDB hesabı](https://www.themoviedb.org/signup).
+Gereksinimler: Node.js 22.12 veya üzeri ve ücretsiz bir [TMDB hesabı](https://www.themoviedb.org/signup).
 
 ```bash
 git clone https://github.com/ZemCENG/cinematch.git

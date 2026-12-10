@@ -10,9 +10,9 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
  * Maps app-level filters to TMDB Discover parameters so that all filtering
  * happens on TMDB's side. Nothing is downloaded and filtered in memory.
  *
- * @param today injected for deterministic tests
+ * @param today passed in (not read here) so the function stays pure and testable
  */
-export function toDiscoverQuery(filters: MovieFilters, today: Date = new Date()): DiscoverQuery {
+export function toDiscoverQuery(filters: MovieFilters, today: Date): DiscoverQuery {
   const sort = SORT_OPTIONS.find((o) => o.value === filters.sort) ?? SORT_OPTIONS[0];
   const ratingMatters =
     filters.sort === "rating" || filters.ratingMin !== undefined || filters.ratingMax !== undefined;

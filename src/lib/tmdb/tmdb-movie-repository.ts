@@ -3,7 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { MovieRepository } from "@/lib/movies/movie-repository";
 import type { Genre, MovieDetails, MovieSummary, Paginated } from "@/types/movie";
 import { tmdbFetch } from "./client";
-import { toDiscoverQuery, type DiscoverQuery } from "./discover-query";
+import type { MovieFilters } from "@/lib/filters/schema";
+import { toDiscoverQuery } from "./discover-query";
 import { TmdbError } from "./errors";
 import { toMovieDetails, toPaginatedMovies } from "./mappers";
 import { genreListSchema, movieDetailsSchema, pagedMoviesSchema } from "./schemas";
@@ -24,10 +25,13 @@ async function getGenres(): Promise<Genre[]> {
   return data.genres;
 }
 
-async function discoverByQuery(query: DiscoverQuery): Promise<Paginated<MovieSummary>> {
+async function discover(filters: MovieFilters): Promise<Paginated<MovieSummary>> {
   "use cache";
   cacheLife("hours");
   cacheTag("tmdb:discover");
+  // Built inside the cache scope: "newest" reads the current date, which
+  // Cache Components only allows in cached or request-time code.
+  const query = toDiscoverQuery(filters, new Date());
   const data = await tmdbFetch("/discover/movie", pagedMoviesSchema, query);
   return toPaginatedMovies(data);
 }
@@ -63,7 +67,7 @@ async function getDetails(id: number): Promise<MovieDetails | null> {
 
 export const tmdbMovieRepository: MovieRepository = {
   getGenres,
-  discover: (filters) => discoverByQuery(toDiscoverQuery(filters)),
+  discover,
   search,
   getDetails,
 };

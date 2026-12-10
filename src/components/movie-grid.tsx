@@ -1,12 +1,15 @@
 import type { MovieSummary } from "@/types/movie";
 import { MovieCard } from "./movie-card";
 
-export function MovieGrid({ movies }: { movies: MovieSummary[] }) {
+/** The first row of a grid is usually above the fold. */
+const EAGER_COUNT = 5;
+
+export function MovieGrid({ movies, eager = true }: { movies: MovieSummary[]; eager?: boolean }) {
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
       {movies.map((movie, i) => (
         <li key={movie.id}>
-          <MovieCard movie={movie} priority={i < 5} />
+          <MovieCard movie={movie} eager={eager && i < EAGER_COUNT} />
         </li>
       ))}
     </ul>
