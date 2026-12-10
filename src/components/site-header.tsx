@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { getAuthCapabilities } from "@/lib/auth/server";
+import { UserMenu } from "./auth/user-menu";
 import { LibraryCount } from "./library-count";
 
 export function SiteHeader() {
+  const auth = getAuthCapabilities();
   return (
     <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
@@ -16,6 +19,11 @@ export function SiteHeader() {
           <NavLink href="/watchlist">
             İzleme listesi <LibraryCount list="watchlist" />
           </NavLink>
+          {auth.enabled && (
+            <span className="ml-1 sm:ml-2">
+              <UserMenu />
+            </span>
+          )}
         </nav>
       </div>
     </header>

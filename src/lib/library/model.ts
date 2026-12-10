@@ -62,3 +62,36 @@ export function toggleInList(
 export function removeFromList(state: LibraryState, list: ListName, id: number): LibraryState {
   return { ...state, [list]: state[list].filter((i) => i.id !== id) };
 }
+
+/**
+ * Combines two libraries without losing anything: the union of both lists,
+ * newest first. When a movie is in both, the earlier `addedAt` wins. Used when
+ * a guest signs in and their browser library is moved into the account.
+ */
+export function mergeLibraries(a: LibraryState, b: LibraryState): LibraryState {
+  const mergeList = (x: LibraryItem[], y: LibraryItem[]) => {
+    const byId = new Map<number, LibraryItem>();
+    for (const item of [...x, ...y]) {
+      const existing = byId.get(item.id);
+      if (!existing || item.addedAt < existing.addedAt) byId.set(item.id, item);
+    }
+    return [...byId.values()].sort((p, q) => q.addedAt.localeCompare(p.addedAt));
+  };
+  return {
+    version: 1,
+    favorites: mergeList(a.favorites, b.favorites),
+    watchlist: mergeList(a.watchlist, b.watchlist),
+  };
+}
+
+export function isEmptyLibrary(state: LibraryState): boolean {
+  return state.favorites.length === 0 && state.watchlist.length === 0;
+}
+
+/** Upper bound per list for data stored on the server. */
+export const MAX_LIST_SIZE = 5000;
+
+export const libraryUploadSchema = libraryStateSchema.extend({
+  favorites: z.array(libraryItemSchema).max(MAX_LIST_SIZE),
+  watchlist: z.array(libraryItemSchema).max(MAX_LIST_SIZE),
+});

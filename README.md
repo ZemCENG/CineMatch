@@ -11,18 +11,19 @@ listenizi yönetin.
 
 ## Özellikler
 
-| ID    | Gereksinim     | Nasıl karşılanıyor                                                    |
-| ----- | -------------- | --------------------------------------------------------------------- |
-| FR-01 | Film listeleme | Ana sayfa TMDB `discover/movie` üzerinden popüler filmleri getirir    |
-| FR-02 | Film arama     | 400 ms debounce'lu arama kutusu, `search/movie`                       |
-| FR-03 | Tür filtreleme | Türler TMDB'den dinamik gelir, birden çok tür seçilebilir             |
-| FR-04 | Puan filtresi  | Min/maks puan; güvenilir sonuç için asgari oy sayısı otomatik eklenir |
-| FR-05 | Yıl filtresi   | Yayın yılı aralığı (`primary_release_date`)                           |
-| FR-06 | Süre filtresi  | Dakika aralığı (`with_runtime`)                                       |
-| FR-07 | Sıralama       | Popülerlik, puan, en yeni, en eski, oy sayısı                         |
-| FR-08 | Film detayları | Oyuncular, yönetmen, açıklama, görseller, fragman ve öneriler         |
-| FR-09 | Favoriler      | Tek tıkla ekle/çıkar, ayrı sayfa, sekmeler arası senkron              |
-| FR-10 | İzleme listesi | Favorilerle aynı altyapı, ayrı liste                                  |
+| ID    | Gereksinim     | Nasıl karşılanıyor                                                     |
+| ----- | -------------- | ---------------------------------------------------------------------- |
+| FR-01 | Film listeleme | Ana sayfa TMDB `discover/movie` üzerinden popüler filmleri getirir     |
+| FR-02 | Film arama     | 400 ms debounce'lu arama kutusu, `search/movie`                        |
+| FR-03 | Tür filtreleme | Türler TMDB'den dinamik gelir, birden çok tür seçilebilir              |
+| FR-04 | Puan filtresi  | Min/maks puan; güvenilir sonuç için asgari oy sayısı otomatik eklenir  |
+| FR-05 | Yıl filtresi   | Yayın yılı aralığı (`primary_release_date`)                            |
+| FR-06 | Süre filtresi  | Dakika aralığı (`with_runtime`)                                        |
+| FR-07 | Sıralama       | Popülerlik, puan, en yeni, en eski, oy sayısı                          |
+| FR-08 | Film detayları | Oyuncular, yönetmen, açıklama, görseller, fragman ve öneriler          |
+| FR-09 | Favoriler      | Tek tıkla ekle/çıkar, ayrı sayfa, sekmeler arası senkron               |
+| FR-10 | İzleme listesi | Favorilerle aynı altyapı, ayrı liste                                   |
+| FR-11 | Hesaplar       | İsteğe bağlı: Google veya e-posta ile giriş, listeler hesapta saklanır |
 
 **Tüm filtreleme TMDB tarafında yapılır.** Binlerce film indirilip tarayıcıda süzülmez; filtreler
 doğrudan Discover parametrelerine çevrilir.
@@ -58,15 +59,21 @@ npm run dev                   # http://localhost:3000
 **API Read Access Token** (v4) değerini kullanın. `NEXT_PUBLIC_` önekiyle tanımlamayın; aksi halde
 anahtar tarayıcıya gider.
 
+### Kullanıcı hesapları (isteğe bağlı)
+
+Hesap ayarı yapılmazsa site misafir modunda tam çalışır. Google / e-posta ile giriş ve listelerin
+veritabanında saklanması için adım adım kurulum: **[docs/AUTH_SETUP.md](docs/AUTH_SETUP.md)**.
+
 ## Komutlar
 
-| Komut            | Açıklama                      |
-| ---------------- | ----------------------------- |
-| `npm run dev`    | Geliştirme sunucusu           |
-| `npm run build`  | Üretim derlemesi              |
-| `npm run check`  | Lint + tip kontrolü + testler |
-| `npm test`       | Vitest birim testleri         |
-| `npm run format` | Prettier ile biçimlendirme    |
+| Komut                | Açıklama                                      |
+| -------------------- | --------------------------------------------- |
+| `npm run dev`        | Geliştirme sunucusu                           |
+| `npm run db:migrate` | Hesap tablolarını oluşturur (hesaplar açıksa) |
+| `npm run build`      | Üretim derlemesi                              |
+| `npm run check`      | Lint + tip kontrolü + testler                 |
+| `npm test`           | Vitest birim testleri                         |
+| `npm run format`     | Prettier ile biçimlendirme                    |
 
 ## Proje yapısı
 
@@ -81,6 +88,8 @@ src/
 │   ├── filters/              # URL ⇄ filtre dönüşümü (Zod), sabitler
 │   ├── movies/               # MovieRepository arayüzü + composition root
 │   ├── tmdb/                 # TMDB adaptörü: HTTP istemcisi, şemalar, eşleyiciler, önbellek
+│   ├── auth/                 # Better Auth ayarları, sunucu ve tarayıcı istemcisi
+│   ├── db/                   # Postgres bağlantı havuzu
 │   └── library/              # Favoriler/izleme listesi: model, store, depolama adaptörleri
 ├── types/                    # Alan (domain) tipleri
 └── env.ts                    # Sunucu ortam değişkenleri doğrulaması
@@ -88,7 +97,8 @@ src/
 
 ## Yol haritası
 
-- [ ] Kullanıcı hesabı (Auth.js) ve listelerin veritabanında saklanması (`LibraryStorage` adaptörü)
+- [x] Kullanıcı hesabı (Better Auth: Google + e-posta) ve listelerin veritabanında saklanması
+- [ ] Şifremi unuttum / e-posta doğrulama (e-posta gönderim servisi gerekiyor)
 - [ ] Sonsuz kaydırma
 - [ ] "Bu akşam ne izlesem?" rastgele öneri
 - [ ] Yayın platformu filtresi (TMDB `with_watch_providers`, Türkiye bölgesi)
