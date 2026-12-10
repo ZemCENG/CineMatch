@@ -23,7 +23,18 @@ export function languageLabel(code: string): string {
   return name.charAt(0).toLocaleUpperCase("tr-TR") + name.slice(1);
 }
 
+/*
+ * Fixed names where browsers and Node ship different ICU data. Otherwise the
+ * server and the browser render different text and React reports a
+ * hydration mismatch (seen with Hong Kong).
+ */
+const COUNTRY_OVERRIDES: Record<string, string> = {
+  HK: "Hong Kong",
+  MO: "Makao",
+};
+
 export function countryLabel(code: string): string {
+  if (COUNTRY_OVERRIDES[code]) return COUNTRY_OVERRIDES[code];
   regionNames ??= new Intl.DisplayNames(["tr"], { type: "region" });
   return safeOf(regionNames, code);
 }

@@ -16,6 +16,7 @@ describe("parseFilters", () => {
       countries: [],
       languages: [],
       excludeLanguages: [],
+      providers: [],
       minVotes: undefined,
       sort: DEFAULT_SORT,
       page: 1,
@@ -131,5 +132,14 @@ describe("hasActiveFilters", () => {
     expect(hasActiveFilters(parseFilters({ runtimeMax: "100" }))).toBe(true);
     expect(hasActiveFilters(parseFilters({ notLang: "ja" }))).toBe(true);
     expect(hasActiveFilters(parseFilters({ votes: "0" }))).toBe(true);
+  });
+});
+
+describe("streaming platform filter", () => {
+  it("parses, de-duplicates and round-trips platform ids", () => {
+    const f = parseFilters({ platforms: "337,8,abc,8,-1" });
+    expect(f.providers).toEqual([8, 337]);
+    expect(hasActiveFilters(f)).toBe(true);
+    expect(serializeFilters(f)).toBe("platforms=8%2C337");
   });
 });

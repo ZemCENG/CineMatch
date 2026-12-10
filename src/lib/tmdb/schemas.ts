@@ -33,6 +33,35 @@ export const genreSchema = z.object({ id: z.number(), name: z.string() });
 
 export const genreListSchema = z.object({ genres: z.array(genreSchema) });
 
+export const watchProviderSchema = z.object({
+  provider_id: z.number(),
+  provider_name: z.string(),
+  logo_path: nullableString,
+  display_priority: z.number().default(999),
+});
+
+const providerArray = z.array(watchProviderSchema).default([]);
+
+export const watchRegionSchema = z.object({
+  link: nullableString,
+  flatrate: providerArray,
+  free: providerArray,
+  ads: providerArray,
+  rent: providerArray,
+  buy: providerArray,
+});
+
+/** `GET /watch/providers/movie?watch_region=XX` */
+export const providerListSchema = z.object({
+  results: z
+    .array(
+      watchProviderSchema.extend({
+        display_priorities: z.record(z.string(), z.number()).default({}),
+      }),
+    )
+    .default([]),
+});
+
 export const movieDetailsSchema = movieResultSchema.omit({ genre_ids: true }).extend({
   tagline: nullableString,
   runtime: z.number().nullish(),
@@ -74,11 +103,17 @@ export const movieDetailsSchema = movieResultSchema.omit({ genre_ids: true }).ex
   recommendations: z
     .object({ results: z.array(movieResultSchema).default([]) })
     .default({ results: [] }),
+  "watch/providers": z
+    .object({ results: z.record(z.string(), watchRegionSchema).default({}) })
+    .default({ results: {} }),
 });
 
 export type TmdbMovieResult = z.infer<typeof movieResultSchema>;
 export type TmdbPagedMovies = z.infer<typeof pagedMoviesSchema>;
 export type TmdbMovieDetails = z.infer<typeof movieDetailsSchema>;
+export type TmdbWatchProvider = z.infer<typeof watchProviderSchema>;
+export type TmdbWatchRegion = z.infer<typeof watchRegionSchema>;
+export type TmdbProviderList = z.infer<typeof providerListSchema>;
 
 /** `GET /configuration/languages` */
 export const languageListSchema = z.array(z.object({ iso_639_1: z.string() }));

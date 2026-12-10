@@ -1,4 +1,9 @@
-import { DEFAULT_MIN_VOTES, MIN_VOTES_FOR_RATING, SORT_OPTIONS } from "@/lib/filters/constants";
+import {
+  DEFAULT_MIN_VOTES,
+  DEFAULT_WATCH_REGION,
+  MIN_VOTES_FOR_RATING,
+  SORT_OPTIONS,
+} from "@/lib/filters/constants";
 import type { MovieFilters } from "@/lib/filters/schema";
 
 /** Query parameters accepted by TMDB `GET /discover/movie`. */
@@ -29,12 +34,15 @@ function originalLanguages(filters: MovieFilters, allLanguages: readonly string[
  *
  * @param today passed in (not read here) so the function stays pure and testable
  * @param allLanguages every language code TMDB knows, needed for exclusions
+ * @param watchRegion country whose streaming catalogues the provider filter uses
  */
 export function toDiscoverQuery(
   filters: MovieFilters,
   today: Date,
   allLanguages: readonly string[] = [],
+  watchRegion: string = DEFAULT_WATCH_REGION,
 ): DiscoverQuery {
+  const providers = filters.providers.length ? filters.providers.join("|") : undefined;
   const sort = SORT_OPTIONS.find((o) => o.value === filters.sort) ?? SORT_OPTIONS[0];
   const ratingMatters =
     filters.sort === "rating" || filters.ratingMin !== undefined || filters.ratingMax !== undefined;
@@ -56,6 +64,10 @@ export function toDiscoverQuery(
     "with_runtime.lte": filters.runtimeMax,
     "primary_release_date.gte": filters.yearFrom ? `${filters.yearFrom}-01-01` : undefined,
     "primary_release_date.lte": filters.yearTo ? `${filters.yearTo}-12-31` : undefined,
+    // Only what is included in a subscription or free: not rent/buy.
+    with_watch_providers: providers,
+    watch_region: providers ? watchRegion : undefined,
+    with_watch_monetization_types: providers ? "flatrate|free|ads" : undefined,
   };
 
   // "Newest" should mean already released, not announced for 2030.

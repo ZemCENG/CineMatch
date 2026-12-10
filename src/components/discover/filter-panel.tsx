@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { Genre } from "@/types/movie";
+import Image from "next/image";
+import type { Genre, WatchProvider } from "@/types/movie";
+import { tmdbImageUrl } from "@/lib/tmdb/images";
 import {
   COUNTRY_OPTIONS,
   DEFAULT_MIN_VOTES,
@@ -35,6 +37,7 @@ type Draft = Record<RangeKey, string> & {
   countries: string[];
   languages: string[];
   excludeLanguages: string[];
+  providers: number[];
 };
 
 const NO_REGION: Partial<MovieFilters> = { countries: [], languages: [], excludeLanguages: [] };
@@ -57,17 +60,19 @@ const isPresetActive = (p: RegionPreset, f: MovieFilters) =>
 interface Props {
   filters: MovieFilters;
   genres: Genre[];
+  providers: WatchProvider[];
   onApply: (patch: Partial<MovieFilters>) => void;
 }
 
 const str = (v: number | undefined) => (v === undefined ? "" : String(v));
 
-export function FilterPanel({ filters, genres, onApply }: Props) {
+export function FilterPanel({ filters, genres, providers, onApply }: Props) {
   const [draft, setDraft] = useState<Draft>({
     genres: filters.genres,
     countries: filters.countries,
     languages: filters.languages,
     excludeLanguages: filters.excludeLanguages,
+    providers: filters.providers,
     minVotes: str(filters.minVotes),
     ratingMin: str(filters.ratingMin),
     ratingMax: str(filters.ratingMax),
@@ -85,6 +90,14 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
     setDraft((d) => ({
       ...d,
       genres: d.genres.includes(id) ? d.genres.filter((g) => g !== id) : [...d.genres, id],
+    }));
+
+  const toggleProvider = (id: number) =>
+    setDraft((d) => ({
+      ...d,
+      providers: d.providers.includes(id)
+        ? d.providers.filter((p) => p !== id)
+        : [...d.providers, id],
     }));
 
   const toggleCountry = (code: string) =>
@@ -122,6 +135,7 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
           countries: draft.countries,
           languages: draft.languages,
           excludeLanguages: draft.excludeLanguages,
+          providers: draft.providers,
           ...Object.fromEntries(
             RANGE_KEYS.map((k) => [k, draft[k] === "" ? undefined : Number(draft[k])]),
           ),
@@ -133,6 +147,7 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
       countries: parsed.countries,
       languages: parsed.languages,
       excludeLanguages: parsed.excludeLanguages,
+      providers: parsed.providers,
       ...Object.fromEntries(RANGE_KEYS.map((k) => [k, parsed[k]])),
     });
   };
@@ -187,6 +202,43 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
             })}
           </div>
         </fieldset>
+        {providers.length > 0 && (
+          <fieldset>
+            <legend className="mb-1 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
+              Platformlarım
+            </legend>
+            <p className="mb-2 text-xs text-zinc-500">
+              Sadece seçtiğiniz platformlarda abonelikle izlenebilen filmler gösterilir.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {providers.map((p) => {
+                const on = draft.providers.includes(p.id);
+                const logo = tmdbImageUrl(p.logoPath, "w92");
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleProvider(p.id)}
+                    className={`flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-xs transition ${
+                      on
+                        ? "bg-amber-400 text-zinc-950"
+                        : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                    }`}
+                  >
+                    {logo ? (
+                      <Image src={logo} alt="" width={22} height={22} className="rounded-full" />
+                    ) : (
+                      <span className="size-[22px] rounded-full bg-zinc-700" aria-hidden />
+                    )}
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
         <fieldset>
           <legend className="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
             Türler

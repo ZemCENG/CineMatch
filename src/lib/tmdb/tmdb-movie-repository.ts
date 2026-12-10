@@ -1,17 +1,20 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { MovieRepository } from "@/lib/movies/movie-repository";
-import type { Genre, MovieDetails, MovieSummary, Paginated } from "@/types/movie";
+import { getServerEnv } from "@/env";
+import { DEFAULT_WATCH_REGION, PROVIDER_OPTION_LIMIT } from "@/lib/filters/constants";
+import type { Genre, MovieDetails, MovieSummary, Paginated, WatchProvider } from "@/types/movie";
 import { tmdbFetch } from "./client";
 import type { MovieFilters } from "@/lib/filters/schema";
 import { toDiscoverQuery } from "./discover-query";
 import { TmdbError } from "./errors";
-import { toMovieDetails, toPaginatedMovies } from "./mappers";
+import { toMovieDetails, toPaginatedMovies, toProviderList } from "./mappers";
 import {
   genreListSchema,
   languageListSchema,
   movieDetailsSchema,
   pagedMoviesSchema,
+  providerListSchema,
 } from "./schemas";
 
 /*
@@ -28,6 +31,20 @@ async function getGenres(): Promise<Genre[]> {
   cacheTag("tmdb:genres");
   const data = await tmdbFetch("/genre/movie/list", genreListSchema);
   return data.genres;
+}
+
+/** Country for streaming availability (TMDB `watch_region`). */
+const watchRegion = () => getServerEnv().TMDB_REGION?.toUpperCase() ?? DEFAULT_WATCH_REGION;
+
+async function getWatchProviders(): Promise<WatchProvider[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("tmdb:providers");
+  const region = watchRegion();
+  const data = await tmdbFetch("/watch/providers/movie", providerListSchema, {
+    watch_region: region,
+  });
+  return toProviderList(data, region, PROVIDER_OPTION_LIMIT);
 }
 
 /** Every original-language code TMDB uses; needed to express exclusions. */
@@ -47,7 +64,7 @@ async function discover(filters: MovieFilters): Promise<Paginated<MovieSummary>>
   const allLanguages = needsLanguageList ? await getLanguageCodes() : [];
   // Built inside the cache scope: "newest" reads the current date, which
   // Cache Components only allows in cached or request-time code.
-  const query = toDiscoverQuery(filters, new Date(), allLanguages);
+  const query = toDiscoverQuery(filters, new Date(), allLanguages, watchRegion());
   const data = await tmdbFetch("/discover/movie", pagedMoviesSchema, query);
   return toPaginatedMovies(data);
 }
@@ -70,11 +87,11 @@ async function getDetails(id: number): Promise<MovieDetails | null> {
   cacheTag(`tmdb:movie:${id}`);
   try {
     const data = await tmdbFetch(`/movie/${id}`, movieDetailsSchema, {
-      append_to_response: "credits,images,videos,recommendations",
+      append_to_response: "credits,images,videos,recommendations,watch/providers",
       // Backdrops are mostly language-neutral; ask for those too.
       include_image_language: "null,en,tr",
     });
-    return toMovieDetails(data);
+    return toMovieDetails(data, watchRegion());
   } catch (error) {
     if (error instanceof TmdbError && error.kind === "not_found") return null;
     throw error;
@@ -83,6 +100,7 @@ async function getDetails(id: number): Promise<MovieDetails | null> {
 
 export const tmdbMovieRepository: MovieRepository = {
   getGenres,
+  getWatchProviders,
   discover,
   search,
   getDetails,
