@@ -90,3 +90,20 @@ describe("toDiscoverQuery", () => {
     ).toBe("2015-12-31");
   });
 });
+
+describe("toDiscoverQuery: streaming platforms", () => {
+  const today = new Date("2026-06-15T12:00:00Z");
+
+  it("limits results to subscriptions in the watch region", () => {
+    const q = toDiscoverQuery(parseFilters({ platforms: "8,337" }), today, [], "TR");
+    expect(q.with_watch_providers).toBe("8|337");
+    expect(q.watch_region).toBe("TR");
+    expect(q.with_watch_monetization_types).toBe("flatrate|free|ads");
+  });
+
+  it("sends no watch parameters without platforms", () => {
+    const q = toDiscoverQuery(parseFilters({}), today);
+    expect(q).not.toHaveProperty("with_watch_providers");
+    expect(q).not.toHaveProperty("watch_region");
+  });
+});

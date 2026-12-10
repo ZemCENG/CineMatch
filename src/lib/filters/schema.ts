@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   DEFAULT_SORT,
   LIMITS,
+  MAX_PROVIDERS,
   MAX_REGION_CODES,
   SORT_OPTIONS,
   VOTE_LIMITS,
@@ -30,6 +31,8 @@ export interface MovieFilters {
   languages: string[];
   /** Original languages to leave out. */
   excludeLanguages: string[];
+  /** Streaming service ids (TMDB). Any of them matches. */
+  providers: number[];
   /** Minimum vote count. `undefined` means "use the default". */
   minVotes?: number;
   sort: SortKey;
@@ -67,6 +70,20 @@ const codeList = (kind: "country" | "language") =>
     .transform((codes) => [...new Set(codes)].sort().slice(0, MAX_REGION_CODES))
     .catch([]);
 
+/** Comma separated list of positive integer ids, de-duplicated and sorted. */
+const idList = (max: number) =>
+  z
+    .preprocess(
+      (v) =>
+        String(first(v) ?? "")
+          .split(",")
+          .map((s) => Number(s.trim()))
+          .filter((n) => Number.isInteger(n) && n > 0),
+      z.array(z.number()),
+    )
+    .transform((ids) => [...new Set(ids)].sort((a, b) => a - b).slice(0, max))
+    .catch([]);
+
 const sortKeys = SORT_OPTIONS.map((o) => o.value) as [SortKey, ...SortKey[]];
 
 const filtersSchema = z.object({
@@ -74,17 +91,8 @@ const filtersSchema = z.object({
     .preprocess(first, z.string().trim().max(LIMITS.queryLength).optional())
     .transform((v) => (v ? v : undefined))
     .catch(undefined),
-  genres: z
-    .preprocess(
-      (v) =>
-        String(first(v) ?? "")
-          .split(",")
-          .map((s) => Number.parseInt(s, 10))
-          .filter((n) => Number.isInteger(n) && n > 0),
-      z.array(z.number()),
-    )
-    .transform((ids) => [...new Set(ids)].sort((a, b) => a - b))
-    .catch([]),
+  genres: idList(50),
+  providers: idList(MAX_PROVIDERS),
   ratingMin: optionalNumber(LIMITS.rating.min, LIMITS.rating.max, false),
   ratingMax: optionalNumber(LIMITS.rating.min, LIMITS.rating.max, false),
   yearFrom: optionalNumber(LIMITS.year.min, LIMITS.year.max),
@@ -114,6 +122,7 @@ const URL_KEYS = {
   languages: "lang",
   excludeLanguages: "notLang",
   minVotes: "votes",
+  providers: "platforms",
 } as const;
 
 export function parseFilters(params: RawSearchParams | URLSearchParams): MovieFilters {
@@ -125,6 +134,7 @@ export function parseFilters(params: RawSearchParams | URLSearchParams): MovieFi
     languages: raw[URL_KEYS.languages],
     excludeLanguages: raw[URL_KEYS.excludeLanguages],
     minVotes: raw[URL_KEYS.minVotes],
+    providers: raw[URL_KEYS.providers],
   });
 
   const [ratingMin, ratingMax] = orderRange(f.ratingMin, f.ratingMax);
@@ -156,6 +166,7 @@ export function serializeFilters(filters: Partial<MovieFilters>): string {
   if (filters.languages?.length) set(URL_KEYS.languages, filters.languages.join(","));
   if (filters.excludeLanguages?.length)
     set(URL_KEYS.excludeLanguages, filters.excludeLanguages.join(","));
+  if (filters.providers?.length) set(URL_KEYS.providers, filters.providers.join(","));
   set(URL_KEYS.minVotes, filters.minVotes);
   if (filters.sort && filters.sort !== DEFAULT_SORT) set("sort", filters.sort);
   if (filters.page && filters.page > 1) set("page", filters.page);
@@ -169,6 +180,7 @@ export function hasActiveFilters(filters: MovieFilters): boolean {
     filters.countries.length > 0 ||
     filters.languages.length > 0 ||
     filters.excludeLanguages.length > 0 ||
+    filters.providers.length > 0 ||
     [
       filters.ratingMin,
       filters.ratingMax,
@@ -187,6 +199,7 @@ export const EMPTY_FILTERS: Partial<MovieFilters> = {
   countries: [],
   languages: [],
   excludeLanguages: [],
+  providers: [],
   ratingMin: undefined,
   ratingMax: undefined,
   yearFrom: undefined,

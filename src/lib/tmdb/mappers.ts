@@ -1,5 +1,18 @@
-import type { MovieDetails, MovieSummary, Paginated } from "@/types/movie";
-import type { TmdbMovieDetails, TmdbMovieResult, TmdbPagedMovies } from "./schemas";
+import type {
+  MovieDetails,
+  MovieSummary,
+  Paginated,
+  WatchAvailability,
+  WatchProvider,
+} from "@/types/movie";
+import type {
+  TmdbMovieDetails,
+  TmdbMovieResult,
+  TmdbPagedMovies,
+  TmdbProviderList,
+  TmdbWatchProvider,
+  TmdbWatchRegion,
+} from "./schemas";
 
 /** TMDB never serves more than 500 pages for list endpoints. */
 export const TMDB_MAX_PAGE = 500;
@@ -43,7 +56,40 @@ export function pickTrailerKey(videos: TmdbMovieDetails["videos"]["results"]): s
   return trailer?.key ?? null;
 }
 
-export function toMovieDetails(raw: TmdbMovieDetails): MovieDetails {
+const byPriority = (a: TmdbWatchProvider, b: TmdbWatchProvider) =>
+  a.display_priority - b.display_priority;
+
+function toProviders(list: TmdbWatchProvider[]): WatchProvider[] {
+  const seen = new Set<number>();
+  return [...list]
+    .sort(byPriority)
+    .filter((p) => !seen.has(p.provider_id) && seen.add(p.provider_id))
+    .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path }));
+}
+
+export function toWatchAvailability(raw: TmdbWatchRegion | undefined): WatchAvailability | null {
+  if (!raw) return null;
+  const watch: WatchAvailability = {
+    link: raw.link,
+    stream: toProviders([...raw.flatrate, ...raw.free, ...raw.ads]),
+    rent: toProviders(raw.rent),
+    buy: toProviders(raw.buy),
+  };
+  const empty = !watch.stream.length && !watch.rent.length && !watch.buy.length;
+  return empty ? null : watch;
+}
+
+/** The services shown in the filter: the region's most popular ones first. */
+export function toProviderList(raw: TmdbProviderList, region: string, limit: number) {
+  const priority = (p: TmdbProviderList["results"][number]) =>
+    p.display_priorities[region] ?? p.display_priority;
+  return [...raw.results]
+    .sort((a, b) => priority(a) - priority(b))
+    .slice(0, limit)
+    .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path }));
+}
+
+export function toMovieDetails(raw: TmdbMovieDetails, region = "TR"): MovieDetails {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { genreIds, ...summary } = toMovieSummary({ ...raw, genre_ids: [] });
   return {
@@ -67,5 +113,6 @@ export function toMovieDetails(raw: TmdbMovieDetails): MovieDetails {
     backdrops: raw.images.backdrops.slice(0, 8).map((b) => b.file_path),
     trailerYoutubeKey: pickTrailerKey(raw.videos.results),
     recommendations: raw.recommendations.results.slice(0, 12).map(toMovieSummary),
+    watch: toWatchAvailability(raw["watch/providers"].results[region]),
   };
 }

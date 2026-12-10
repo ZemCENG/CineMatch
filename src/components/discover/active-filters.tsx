@@ -1,6 +1,6 @@
 "use client";
 
-import type { Genre } from "@/types/movie";
+import type { Genre, WatchProvider } from "@/types/movie";
 import { countryLabel, languageLabel } from "@/lib/filters/labels";
 import { EMPTY_FILTERS, hasActiveFilters, type MovieFilters } from "@/lib/filters/schema";
 
@@ -17,8 +17,21 @@ const range = (from: number | undefined, to: number | undefined, unit = "") => {
 };
 
 /** Builds one removable chip per applied filter value. Pure, exported for tests. */
-export function activeFilterChips(f: MovieFilters, genres: Genre[]): Chip[] {
+export function activeFilterChips(
+  f: MovieFilters,
+  genres: Genre[],
+  providers: WatchProvider[] = [],
+): Chip[] {
   const chips: Chip[] = [];
+  const providerName = (id: number) => providers.find((p) => p.id === id)?.name ?? `Platform ${id}`;
+
+  for (const id of f.providers) {
+    chips.push({
+      key: `p-${id}`,
+      label: providerName(id),
+      remove: { providers: f.providers.filter((p) => p !== id) },
+    });
+  }
   const genreName = (id: number) => genres.find((g) => g.id === id)?.name ?? `Tür ${id}`;
 
   for (const id of f.genres) {
@@ -79,12 +92,13 @@ export function activeFilterChips(f: MovieFilters, genres: Genre[]): Chip[] {
 interface Props {
   filters: MovieFilters;
   genres: Genre[];
+  providers: WatchProvider[];
   onChange: (patch: Partial<MovieFilters>) => void;
 }
 
-export function ActiveFilters({ filters, genres, onChange }: Props) {
+export function ActiveFilters({ filters, genres, providers, onChange }: Props) {
   if (!hasActiveFilters(filters)) return null;
-  const chips = activeFilterChips(filters, genres);
+  const chips = activeFilterChips(filters, genres, providers);
 
   return (
     <ul aria-label="Uygulanan filtreler" className="flex flex-wrap items-center gap-2">

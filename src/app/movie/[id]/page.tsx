@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LibraryToggle } from "@/components/library-toggle";
 import { MovieGrid } from "@/components/movie-grid";
+import { WhereToWatch } from "@/components/movie/where-to-watch";
 import { MoviePoster } from "@/components/movie-poster";
 import { RatingBadge } from "@/components/rating-badge";
 import { tmdbImageUrl } from "@/lib/tmdb/images";
@@ -83,7 +84,7 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
             size="w500"
             sizes="(max-width: 640px) 60vw, 300px"
             preload
-            className="w-48 shrink-0 shadow-2xl sm:w-64"
+            className="w-48 shrink-0 self-start shadow-2xl sm:w-64"
           />
           <div className="max-w-2xl space-y-4">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{movie.title}</h1>
@@ -112,6 +113,10 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
                   ▶ Fragmanı izle
                 </a>
               )}
+            </div>
+            {/* Right under the title: "can I watch it tonight?" decides most clicks. */}
+            <div className="pt-4">
+              <WhereToWatch watch={movie.watch} />
             </div>
           </div>
         </div>

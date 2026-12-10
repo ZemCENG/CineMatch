@@ -26,6 +26,8 @@ listenizi yönetin.
 | FR-09 | Favoriler      | Tek tıkla ekle/çıkar, ayrı sayfa, sekmeler arası senkron                                                         |
 | FR-10 | İzleme listesi | Favorilerle aynı altyapı, ayrı liste                                                                             |
 | FR-13 | Hesaplar       | İsteğe bağlı: Google veya e-posta ile giriş, listeler hesapta saklanır                                           |
+| FR-14 | Nerede izlenir | Film sayfasında Türkiye'deki platformlar; filtrede "Platformlarım" (veri: JustWatch, TMDB üzerinden)             |
+| FR-15 | Hızlı başla    | Ruh hâli kısayolları (Kahkaha, Gerilim, Klasikler…) ve "Şansıma bir film"                                        |
 
 **Tüm filtreleme TMDB tarafında yapılır.** Binlerce film indirilip tarayıcıda süzülmez; filtreler
 doğrudan Discover parametrelerine çevrilir.

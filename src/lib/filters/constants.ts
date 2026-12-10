@@ -175,3 +175,62 @@ export const REGION_PRESETS: readonly RegionPreset[] = [
     excludeLanguages: ASIAN_LANGUAGES,
   },
 ];
+
+/** Country used for "where to watch" data when `TMDB_REGION` is not set. */
+export const DEFAULT_WATCH_REGION = "TR";
+
+/** How many streaming services the filter panel offers. */
+export const PROVIDER_OPTION_LIMIT = 12;
+
+/** Max number of streaming services accepted from the URL. */
+export const MAX_PROVIDERS = 20;
+
+/** TMDB genre ids used by the quick picks. Names come from TMDB at runtime. */
+const GENRE = {
+  comedy: 35,
+  thriller: 53,
+  horror: 27,
+  romance: 10749,
+  family: 10751,
+  scienceFiction: 878,
+  animation: 16,
+} as const;
+
+export interface QuickPick {
+  id: string;
+  label: string;
+  emoji: string;
+  /** Filters this pick sets. Everything else is cleared, except platforms. */
+  set: {
+    genres?: number[];
+    ratingMin?: number;
+    yearTo?: number;
+    runtimeMax?: number;
+    sort?: SortKey;
+  };
+}
+
+/**
+ * One-click starting points for people who don't want to tune filters.
+ * Order matters: the most common moods come first.
+ */
+export const QUICK_PICKS: readonly QuickPick[] = [
+  { id: "laugh", label: "Kahkaha", emoji: "😂", set: { genres: [GENRE.comedy] } },
+  { id: "thrill", label: "Gerilim", emoji: "😰", set: { genres: [GENRE.thriller] } },
+  { id: "horror", label: "Korku", emoji: "👻", set: { genres: [GENRE.horror] } },
+  { id: "romance", label: "Romantik", emoji: "💕", set: { genres: [GENRE.romance] } },
+  { id: "family", label: "Aileyle", emoji: "👨‍👩‍👧", set: { genres: [GENRE.family] } },
+  { id: "animation", label: "Animasyon", emoji: "🎨", set: { genres: [GENRE.animation] } },
+  { id: "scifi", label: "Bilim kurgu", emoji: "🚀", set: { genres: [GENRE.scienceFiction] } },
+  { id: "short", label: "Kısa ve iyi", emoji: "⏱️", set: { runtimeMax: 100, ratingMin: 6.5 } },
+  { id: "best", label: "En iyiler", emoji: "🏆", set: { ratingMin: 7.5, sort: "rating" } },
+  {
+    id: "classics",
+    label: "Klasikler",
+    emoji: "🎞️",
+    set: { yearTo: 1990, ratingMin: 7, sort: "rating" },
+  },
+];
+
+/** How many of the top result pages "Surprise me" picks from. */
+export const RANDOM_PICK_PAGES = 10;

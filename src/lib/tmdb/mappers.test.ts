@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { pickTrailerKey, toMovieDetails, toPaginatedMovies, TMDB_MAX_PAGE } from "./mappers";
-import { movieDetailsSchema, pagedMoviesSchema } from "./schemas";
+import {
+  pickTrailerKey,
+  toMovieDetails,
+  toPaginatedMovies,
+  toProviderList,
+  toWatchAvailability,
+  TMDB_MAX_PAGE,
+} from "./mappers";
+import {
+  movieDetailsSchema,
+  pagedMoviesSchema,
+  providerListSchema,
+  watchRegionSchema,
+} from "./schemas";
 
 const rawMovie = {
   id: 1,
@@ -94,5 +106,54 @@ describe("toMovieDetails", () => {
     expect(details.trailerYoutubeKey).toBeNull();
     expect(details.recommendations).toEqual([]);
     expect(details).not.toHaveProperty("genreIds");
+  });
+});
+
+describe("watch providers", () => {
+  const provider = (id: number, name: string, priority: number) => ({
+    provider_id: id,
+    provider_name: name,
+    logo_path: `/${id}.png`,
+    display_priority: priority,
+  });
+
+  it("groups offers, merges free and ads into stream, sorts by priority", () => {
+    const watch = toWatchAvailability(
+      watchRegionSchema.parse({
+        link: "https://www.themoviedb.org/movie/1/watch?locale=TR",
+        flatrate: [provider(337, "Disney Plus", 5), provider(8, "Netflix", 1)],
+        ads: [provider(8, "Netflix", 1)],
+        rent: [provider(2, "Apple TV", 3)],
+      }),
+    );
+    expect(watch?.stream.map((p) => p.name)).toEqual(["Netflix", "Disney Plus"]);
+    expect(watch?.rent).toHaveLength(1);
+    expect(watch?.buy).toEqual([]);
+  });
+
+  it("returns null when the country has no offers", () => {
+    expect(toWatchAvailability(undefined)).toBeNull();
+    expect(toWatchAvailability(watchRegionSchema.parse({ link: "x" }))).toBeNull();
+  });
+
+  it("reads the configured country from movie details", () => {
+    const raw = movieDetailsSchema.parse({
+      id: 1,
+      title: "Dune",
+      "watch/providers": { results: { TR: { flatrate: [provider(8, "Netflix", 1)] } } },
+    });
+    expect(toMovieDetails(raw, "TR").watch?.stream[0].name).toBe("Netflix");
+    expect(toMovieDetails(raw, "US").watch).toBeNull();
+  });
+
+  it("orders the provider list by the region's own priority", () => {
+    const list = providerListSchema.parse({
+      results: [
+        { ...provider(1, "A", 1), display_priorities: { TR: 9 } },
+        { ...provider(2, "B", 5), display_priorities: { TR: 2 } },
+        { ...provider(3, "C", 3) },
+      ],
+    });
+    expect(toProviderList(list, "TR", 2).map((p) => p.name)).toEqual(["B", "C"]);
   });
 });

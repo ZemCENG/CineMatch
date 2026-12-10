@@ -1,9 +1,10 @@
 "use client";
 
-import type { Genre } from "@/types/movie";
+import type { Genre, WatchProvider } from "@/types/movie";
 import { type MovieFilters, serializeFilters } from "@/lib/filters/schema";
 import { ActiveFilters } from "./active-filters";
 import { FilterPanel } from "./filter-panel";
+import { QuickPicks } from "./quick-picks";
 import { SearchBox } from "./search-box";
 import { SortSelect } from "./sort-select";
 import { useFilterNavigation } from "./use-filter-navigation";
@@ -11,9 +12,10 @@ import { useFilterNavigation } from "./use-filter-navigation";
 interface Props {
   filters: MovieFilters;
   genres: Genre[];
+  providers: WatchProvider[];
 }
 
-export function DiscoverControls({ filters, genres }: Props) {
+export function DiscoverControls({ filters, genres, providers }: Props) {
   const { navigate, isPending } = useFilterNavigation(filters);
   const searchMode = Boolean(filters.q);
   // Remount the panel when the applied filters change (e.g. back button),
@@ -51,13 +53,20 @@ export function DiscoverControls({ filters, genres }: Props) {
         </p>
       ) : (
         <>
+          <QuickPicks filters={filters} onApply={(patch) => navigate(patch)} />
           <FilterPanel
             key={panelKey}
             filters={filters}
             genres={genres}
+            providers={providers}
             onApply={(patch) => navigate(patch)}
           />
-          <ActiveFilters filters={filters} genres={genres} onChange={(patch) => navigate(patch)} />
+          <ActiveFilters
+            filters={filters}
+            genres={genres}
+            providers={providers}
+            onChange={(patch) => navigate(patch)}
+          />
         </>
       )}
     </section>
