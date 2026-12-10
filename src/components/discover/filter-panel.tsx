@@ -2,11 +2,21 @@
 
 import { useState, type FormEvent } from "react";
 import type { Genre } from "@/types/movie";
-import { LIMITS } from "@/lib/filters/constants";
+import {
+  COUNTRY_OPTIONS,
+  DEFAULT_MIN_VOTES,
+  LANGUAGE_OPTIONS,
+  LIMITS,
+  REGION_PRESETS,
+  VOTE_LIMITS,
+  type RegionPreset,
+} from "@/lib/filters/constants";
+import { countryLabel, languageLabel } from "@/lib/filters/labels";
 import {
   hasActiveFilters,
   parseFilters,
   serializeFilters,
+  EMPTY_FILTERS,
   type MovieFilters,
 } from "@/lib/filters/schema";
 
@@ -17,9 +27,32 @@ const RANGE_KEYS = [
   "yearTo",
   "runtimeMin",
   "runtimeMax",
+  "minVotes",
 ] as const;
 type RangeKey = (typeof RANGE_KEYS)[number];
-type Draft = Record<RangeKey, string> & { genres: number[] };
+type Draft = Record<RangeKey, string> & {
+  genres: number[];
+  countries: string[];
+  languages: string[];
+  excludeLanguages: string[];
+};
+
+const NO_REGION: Partial<MovieFilters> = { countries: [], languages: [], excludeLanguages: [] };
+
+/** Fields that a region preset replaces. */
+const presetPatch = (p: RegionPreset): Partial<MovieFilters> => ({
+  countries: [...p.countries],
+  languages: [...p.languages],
+  excludeLanguages: [...p.excludeLanguages],
+});
+
+const sameSet = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((x) => b.includes(x));
+
+const isPresetActive = (p: RegionPreset, f: MovieFilters) =>
+  sameSet(p.countries, f.countries) &&
+  sameSet(p.languages, f.languages) &&
+  sameSet(p.excludeLanguages, f.excludeLanguages);
 
 interface Props {
   filters: MovieFilters;
@@ -32,6 +65,10 @@ const str = (v: number | undefined) => (v === undefined ? "" : String(v));
 export function FilterPanel({ filters, genres, onApply }: Props) {
   const [draft, setDraft] = useState<Draft>({
     genres: filters.genres,
+    countries: filters.countries,
+    languages: filters.languages,
+    excludeLanguages: filters.excludeLanguages,
+    minVotes: str(filters.minVotes),
     ratingMin: str(filters.ratingMin),
     ratingMax: str(filters.ratingMax),
     yearFrom: str(filters.yearFrom),
@@ -50,6 +87,31 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
       genres: d.genres.includes(id) ? d.genres.filter((g) => g !== id) : [...d.genres, id],
     }));
 
+  const toggleCountry = (code: string) =>
+    setDraft((d) => ({
+      ...d,
+      countries: d.countries.includes(code)
+        ? d.countries.filter((c) => c !== code)
+        : [...d.countries, code],
+    }));
+
+  /** Language chips cycle: off → include → exclude → off. */
+  const cycleLanguage = (code: string) =>
+    setDraft((d) => {
+      const without = (list: string[]) => list.filter((l) => l !== code);
+      if (d.languages.includes(code)) {
+        return {
+          ...d,
+          languages: without(d.languages),
+          excludeLanguages: [...d.excludeLanguages, code],
+        };
+      }
+      if (d.excludeLanguages.includes(code)) {
+        return { ...d, excludeLanguages: without(d.excludeLanguages) };
+      }
+      return { ...d, languages: [...d.languages, code] };
+    });
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     // Round-trip through the same parser the server uses: one validation path.
@@ -57,6 +119,9 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
       new URLSearchParams(
         serializeFilters({
           genres: draft.genres,
+          countries: draft.countries,
+          languages: draft.languages,
+          excludeLanguages: draft.excludeLanguages,
           ...Object.fromEntries(
             RANGE_KEYS.map((k) => [k, draft[k] === "" ? undefined : Number(draft[k])]),
           ),
@@ -65,12 +130,21 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
     );
     onApply({
       genres: parsed.genres,
+      countries: parsed.countries,
+      languages: parsed.languages,
+      excludeLanguages: parsed.excludeLanguages,
       ...Object.fromEntries(RANGE_KEYS.map((k) => [k, parsed[k]])),
     });
   };
 
-  const reset = () =>
-    onApply({ genres: [], ...Object.fromEntries(RANGE_KEYS.map((k) => [k, undefined])) });
+  const reset = () => onApply(EMPTY_FILTERS);
+
+  // Codes from a shared link may not be in the curated lists: show them too.
+  const countryCodes = withExtra(COUNTRY_OPTIONS, draft.countries);
+  const languageCodes = withExtra(LANGUAGE_OPTIONS, [
+    ...draft.languages,
+    ...draft.excludeLanguages,
+  ]);
 
   return (
     <details
@@ -94,6 +168,27 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
       <form onSubmit={submit} className="space-y-5 border-t border-zinc-800 px-4 py-4">
         <fieldset>
           <legend className="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
+            Hızlı seçim
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {REGION_PRESETS.map((p) => {
+              const on = isPresetActive(p, filters) && hasRegion(filters);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onApply(on ? NO_REGION : presetPatch(p))}
+                  className={chipClass(on ? "on" : "off")}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
             Türler
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -105,11 +200,7 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleGenre(g.id)}
-                  className={`rounded-full px-3 py-1 text-xs transition ${
-                    on
-                      ? "bg-amber-400 text-zinc-950"
-                      : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-                  }`}
+                  className={chipClass(on ? "on" : "off")}
                 >
                   {g.name}
                 </button>
@@ -118,7 +209,65 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
           </div>
         </fieldset>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
+            Yapım ülkesi
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {countryCodes.map((code) => {
+              const on = draft.countries.includes(code);
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleCountry(code)}
+                  className={chipClass(on ? "on" : "off")}
+                >
+                  {countryLabel(code)}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="mb-1 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
+            Orijinal dil
+          </legend>
+          <p className="mb-2 text-xs text-zinc-500">
+            Bir kez tıklayınca dahil edilir, ikinci tıklamada hariç tutulur, üçüncüde kaldırılır.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {languageCodes.map((code) => {
+              const state = draft.languages.includes(code)
+                ? "on"
+                : draft.excludeLanguages.includes(code)
+                  ? "excluded"
+                  : "off";
+              const label = languageLabel(code);
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => cycleLanguage(code)}
+                  aria-label={
+                    state === "on"
+                      ? `${label}: dahil`
+                      : state === "excluded"
+                        ? `${label}: hariç`
+                        : label
+                  }
+                  className={chipClass(state)}
+                >
+                  {state === "excluded" ? `− ${label}` : label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Range
             legend="Puan (0–10)"
             min={LIMITS.rating.min}
@@ -154,6 +303,27 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
               label: "En uzun süre",
             }}
           />
+          <fieldset>
+            <legend className="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
+              En az oy sayısı
+            </legend>
+            <input
+              type="number"
+              inputMode="numeric"
+              aria-label="En az oy sayısı"
+              aria-describedby="min-votes-hint"
+              placeholder={String(DEFAULT_MIN_VOTES)}
+              min={VOTE_LIMITS.min}
+              max={VOTE_LIMITS.max}
+              step={10}
+              value={draft.minVotes}
+              onChange={setField("minVotes")}
+              className={inputClass}
+            />
+            <p id="min-votes-hint" className="mt-1 text-xs text-zinc-500">
+              Boşsa {DEFAULT_MIN_VOTES}. Az bilinen filmler için 0 yazın.
+            </p>
+          </fieldset>
         </div>
 
         <div className="flex gap-3">
@@ -178,6 +348,24 @@ export function FilterPanel({ filters, genres, onApply }: Props) {
   );
 }
 
+const inputClass =
+  "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none";
+
+function chipClass(state: "on" | "off" | "excluded") {
+  const base = "rounded-full px-3 py-1 text-xs transition";
+  if (state === "on") return `${base} bg-amber-400 text-zinc-950`;
+  if (state === "excluded")
+    return `${base} bg-red-500/20 text-red-300 line-through ring-1 ring-red-500/40`;
+  return `${base} bg-zinc-800 text-zinc-300 hover:bg-zinc-700`;
+}
+
+function withExtra(options: readonly string[], selected: readonly string[]): string[] {
+  return [...options, ...selected.filter((c) => !options.includes(c))];
+}
+
+const hasRegion = (f: MovieFilters) =>
+  f.countries.length > 0 || f.languages.length > 0 || f.excludeLanguages.length > 0;
+
 interface RangeInput {
   value: string;
   label: string;
@@ -199,8 +387,7 @@ function Range({
   from: RangeInput;
   to: RangeInput;
 }) {
-  const input =
-    "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none";
+  const input = inputClass;
   return (
     <fieldset>
       <legend className="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">

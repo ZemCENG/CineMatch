@@ -12,8 +12,8 @@ export default function DiscoverPage({ searchParams }: PageProps<"/">) {
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Film keşfet</h1>
         <p className="mt-1 text-sm text-zinc-400">
-          Türe, yıla, puana ve süreye göre filtreleyin. Filtreler adres çubuğunda saklanır, linki
-          paylaşabilirsiniz.
+          Türe, ülkeye, dile, yıla, puana ve süreye göre filtreleyin. Filtreler adres çubuğunda
+          saklanır, linki paylaşabilirsiniz.
         </p>
       </div>
       <Suspense fallback={<MovieGridSkeleton />}>
