@@ -18,7 +18,20 @@ export class LibraryStore {
   private readonly listeners = new Set<() => void>();
   private detachExternal: (() => void) | null = null;
 
-  constructor(private readonly storage: () => LibraryStorage) {}
+  constructor(private storage: () => LibraryStorage) {}
+
+  /**
+   * Swaps the persistence backend, e.g. guest (localStorage) ⇄ account
+   * (server) when the user signs in or out. Subscribers get the new data.
+   */
+  setStorage(storage: () => LibraryStorage) {
+    this.storage = storage;
+    this.detachExternal?.();
+    this.detachExternal = null;
+    this.state = null;
+    if (this.listeners.size > 0) this.attachExternal();
+    this.emit();
+  }
 
   getSnapshot = (): LibraryState => {
     this.state ??= this.storage().load();
@@ -29,10 +42,7 @@ export class LibraryStore {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    this.detachExternal ??= this.storage().onExternalChange((next) => {
-      this.state = next;
-      this.emit();
-    });
+    this.attachExternal();
     return () => {
       this.listeners.delete(listener);
       if (this.listeners.size === 0) {
@@ -54,6 +64,13 @@ export class LibraryStore {
     this.state = next;
     this.storage().save(next);
     this.emit();
+  }
+
+  private attachExternal() {
+    this.detachExternal ??= this.storage().onExternalChange((next) => {
+      this.state = next;
+      this.emit();
+    });
   }
 
   private emit() {

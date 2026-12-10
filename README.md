@@ -25,6 +25,7 @@ listenizi yönetin.
 | FR-08 | Film detayları | Oyuncular, yönetmen, açıklama, görseller, fragman ve öneriler                                                    |
 | FR-09 | Favoriler      | Tek tıkla ekle/çıkar, ayrı sayfa, sekmeler arası senkron                                                         |
 | FR-10 | İzleme listesi | Favorilerle aynı altyapı, ayrı liste                                                                             |
+| FR-13 | Hesaplar       | İsteğe bağlı: Google veya e-posta ile giriş, listeler hesapta saklanır                                           |
 
 **Tüm filtreleme TMDB tarafında yapılır.** Binlerce film indirilip tarayıcıda süzülmez; filtreler
 doğrudan Discover parametrelerine çevrilir.
@@ -60,15 +61,21 @@ npm run dev                   # http://localhost:3000
 **API Read Access Token** (v4) değerini kullanın. `NEXT_PUBLIC_` önekiyle tanımlamayın; aksi halde
 anahtar tarayıcıya gider.
 
+### Kullanıcı hesapları (isteğe bağlı)
+
+Hesap ayarı yapılmazsa site misafir modunda tam çalışır. Google / e-posta ile giriş ve listelerin
+veritabanında saklanması için adım adım kurulum: **[docs/AUTH_SETUP.md](docs/AUTH_SETUP.md)**.
+
 ## Komutlar
 
-| Komut            | Açıklama                      |
-| ---------------- | ----------------------------- |
-| `npm run dev`    | Geliştirme sunucusu           |
-| `npm run build`  | Üretim derlemesi              |
-| `npm run check`  | Lint + tip kontrolü + testler |
-| `npm test`       | Vitest birim testleri         |
-| `npm run format` | Prettier ile biçimlendirme    |
+| Komut                | Açıklama                                      |
+| -------------------- | --------------------------------------------- |
+| `npm run dev`        | Geliştirme sunucusu                           |
+| `npm run db:migrate` | Hesap tablolarını oluşturur (hesaplar açıksa) |
+| `npm run build`      | Üretim derlemesi                              |
+| `npm run check`      | Lint + tip kontrolü + testler                 |
+| `npm test`           | Vitest birim testleri                         |
+| `npm run format`     | Prettier ile biçimlendirme                    |
 
 ## Proje yapısı
 
@@ -83,6 +90,8 @@ src/
 │   ├── filters/              # URL ⇄ filtre dönüşümü (Zod), sabitler
 │   ├── movies/               # MovieRepository arayüzü + composition root
 │   ├── tmdb/                 # TMDB adaptörü: HTTP istemcisi, şemalar, eşleyiciler, önbellek
+│   ├── auth/                 # Better Auth ayarları, sunucu ve tarayıcı istemcisi
+│   ├── db/                   # Postgres bağlantı havuzu
 │   └── library/              # Favoriler/izleme listesi: model, store, depolama adaptörleri
 ├── types/                    # Alan (domain) tipleri
 └── env.ts                    # Sunucu ortam değişkenleri doğrulaması
@@ -90,7 +99,8 @@ src/
 
 ## Yol haritası
 
-- [ ] Kullanıcı hesabı (Auth.js) ve listelerin veritabanında saklanması (`LibraryStorage` adaptörü)
+- [x] Kullanıcı hesabı (Better Auth: Google + e-posta) ve listelerin veritabanında saklanması
+- [ ] Şifremi unuttum / e-posta doğrulama (e-posta gönderim servisi gerekiyor)
 - [ ] Sonsuz kaydırma
 - [ ] "Bu akşam ne izlesem?" rastgele öneri
 - [ ] Yayın platformu filtresi (TMDB `with_watch_providers`, Türkiye bölgesi)

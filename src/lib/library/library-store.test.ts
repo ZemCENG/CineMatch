@@ -56,3 +56,21 @@ describe("LibraryStore", () => {
     expect(store.getServerSnapshot()).toBe(EMPTY_LIBRARY);
   });
 });
+
+describe("LibraryStore.setStorage", () => {
+  it("switches backends and notifies subscribers", () => {
+    const store = new LibraryStore(() => createMemoryAdapter());
+    store.toggle("favorites", dune);
+    const listener = vi.fn();
+    store.subscribe(listener);
+
+    const account = createMemoryAdapter();
+    account.save({ version: 1, favorites: [], watchlist: [] });
+    store.setStorage(() => account);
+
+    expect(listener).toHaveBeenCalled();
+    expect(store.getSnapshot().favorites).toEqual([]);
+    store.toggle("watchlist", alien);
+    expect(account.load().watchlist.map((m) => m.id)).toEqual([2]);
+  });
+});

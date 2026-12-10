@@ -71,6 +71,36 @@ kaydırma gerekirse `app/api/movies/route.ts` aynı `movieRepository` ile birka�
 | `useSyncExternalStore` ile kendi store'umuz    | Ek bağımlılık yok, hydration uyuşmazlığı yok, sekmeler arası senkron                                                                      |
 | Sayfalama linklerle                            | SEO dostu, paylaşılabilir, JavaScript olmadan da çalışır                                                                                  |
 
+## Kullanıcı hesapları
+
+Hesaplar **isteğe bağlıdır**. `DATABASE_URL` veya `BETTER_AUTH_SECRET` yoksa `readAuthConfig()`
+`null` döner: giriş düğmesi gizlenir, `/api/auth` ve `/api/library` 404 verir, uygulama misafir
+modunda çalışır. Kurulum: [AUTH_SETUP.md](AUTH_SETUP.md).
+
+```mermaid
+flowchart LR
+  UI["LibraryToggle / LibraryView"] --> Store["LibraryStore"]
+  Store -- misafir --> Local["createLocalStorageAdapter"]
+  Store -- giriş yapmış --> Account["createAccountAdapter<br/>(localStorage önbelleği)"]
+  Account -- "GET/PUT /api/library" --> Handlers["createLibraryHandlers"]
+  Handlers --> Repo["LibraryRepository<br/>(Postgres)"]
+  UserMenu["UserMenu (useSession)"] -- "setLibraryOwner(userId)" --> Store
+```
+
+- **Kimlik doğrulama:** [Better Auth](https://www.better-auth.com). Google OAuth ve e-posta + şifre.
+  Oturum veritabanında, çerez `HttpOnly`. Tablolar `npm run db:migrate` ile oluşturulur.
+- **Depolama değişimi:** `UserMenu` oturumu izler ve `setLibraryOwner` çağırır. `LibraryStore`
+  aynı `LibraryStorage` arayüzü üzerinden adaptör değiştirir; arayüz bileşenleri hiç değişmedi.
+- **Misafir verisinin aktarılması:** İlk senkronda sunucudaki liste ile tarayıcıdaki misafir
+  listesi `mergeLibraries` ile birleştirilir (aynı film tekrar etmez), hesaba yazılır ve misafir
+  listesi temizlenir.
+- **Senkron:** Değişiklikler 400 ms gecikmeyle tek istekte gönderilir. Sekmeye dönülünce sunucudan
+  tekrar okunur (başka cihazdaki değişiklikler gelir). Son yazan kazanır.
+- **Veri modeli:** Kullanıcı başına tek satır (`user_library.data` JSONB). Liste her zaman bütün
+  olarak okunup yazıldığı için basit ve hızlı; Zod ile doğrulanır, liste başına 5000 film sınırı.
+- **Statik sayfalar korunur:** Oturum sunucuda okunmaz, tarayıcıda okunur. Böylece sayfalar
+  önceden üretilmeye (PPR) devam eder.
+
 ## Hata yönetimi
 
 `tmdbFetch` her hatayı türüne göre sınıflandırır: `unauthorized`, `not_found`, `rate_limited`,
