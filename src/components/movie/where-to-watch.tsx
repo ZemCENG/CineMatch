@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { tmdbImageUrl } from "@/lib/tmdb/images";
+import { tmdbImageSrc } from "@/lib/tmdb/images";
 import type { WatchAvailability, WatchProvider } from "@/types/movie";
 
 /**
@@ -56,7 +56,7 @@ function ProviderRow({ title, providers }: { title: string; providers: WatchProv
       <h3 className="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">{title}</h3>
       <ul className="flex flex-wrap gap-3">
         {providers.map((p) => {
-          const logo = tmdbImageUrl(p.logoPath, "w92");
+          const logo = tmdbImageSrc(p.logoPath);
           return (
             <li
               key={p.id}
