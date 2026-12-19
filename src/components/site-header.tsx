@@ -17,7 +17,9 @@ export function SiteHeader() {
             Favoriler <LibraryCount list="favorites" />
           </NavLink>
           <NavLink href="/watchlist">
-            İzleme listesi <LibraryCount list="watchlist" />
+            <span className="sm:hidden">Listem</span>
+            <span className="hidden sm:inline">İzleme listesi</span>
+            <LibraryCount list="watchlist" />
           </NavLink>
           {auth.enabled && (
             <span className="ml-1 sm:ml-2">
@@ -34,7 +36,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-50"
+      className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 whitespace-nowrap sm:px-3 text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-50"
     >
       {children}
     </Link>
