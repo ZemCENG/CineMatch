@@ -58,18 +58,21 @@ kaydırma gerekirse `app/api/movies/route.ts` aynı `movieRepository` ile birka�
 
 ## Önemli kararlar
 
-| Karar                                          | Gerekçe                                                                                                                                   |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js App Router + Cache Components          | Sunucu bileşenleri anahtarı gizler; `"use cache"` ile istek bazlı önbellek, PPR ile hızlı ilk açılış                                      |
-| Zod ile hem URL hem TMDB yanıtı doğrulaması    | Dışarıdan gelen hiçbir veri tip sistemine kontrolsüz girmez                                                                               |
-| Arama modunda filtreler kapalı                 | TMDB `search/movie` uç noktası tür/puan/süre filtresini desteklemiyor; sayfa bazlı istemci filtresi yanıltıcı sayfalama üretirdi          |
-| Dil hariç tutma = diğer tüm diller             | TMDB'de `without_original_language` yok; `/configuration/languages` listesinden hariç tutulanlar çıkarılıp `with_original_language` ile ` | ` (VEYA) olarak gönderilir |
-| Varsayılan asgari 50 oy                        | Popülerlik sırasında az bilinen yapımların listeyi doldurmasını önler; kullanıcı açıkça değer girerse o geçerlidir                        |
-| Puan filtresinde asgari 150 oy                 | Tek oyla 10 puan alan filmlerin listeyi doldurmasını engeller                                                                             |
-| "En yeni" sıralamasında bugünden sonrası hariç | Henüz çıkmamış, puansız filmler listenin başına gelmesin                                                                                  |
-| Favoriler önce localStorage'da                 | Hesap gerektirmeden çalışır; `LibraryStorage` arayüzü sayesinde veritabanına geçiş tek adaptör                                            |
-| `useSyncExternalStore` ile kendi store'umuz    | Ek bağımlılık yok, hydration uyuşmazlığı yok, sekmeler arası senkron                                                                      |
-| Sayfalama linklerle                            | SEO dostu, paylaşılabilir, JavaScript olmadan da çalışır                                                                                  |
+| Karar                                           | Gerekçe                                                                                                                                   |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js App Router + Cache Components           | Sunucu bileşenleri anahtarı gizler; `"use cache"` ile istek bazlı önbellek, PPR ile hızlı ilk açılış                                      |
+| Zod ile hem URL hem TMDB yanıtı doğrulaması     | Dışarıdan gelen hiçbir veri tip sistemine kontrolsüz girmez                                                                               |
+| Arama modunda filtreler kapalı                  | TMDB `search/movie` uç noktası tür/puan/süre filtresini desteklemiyor; sayfa bazlı istemci filtresi yanıltıcı sayfalama üretirdi          |
+| Dil hariç tutma = diğer tüm diller              | TMDB'de `without_original_language` yok; `/configuration/languages` listesinden hariç tutulanlar çıkarılıp `with_original_language` ile ` | ` (VEYA) olarak gönderilir |
+| Varsayılan asgari 50 oy                         | Popülerlik sırasında az bilinen yapımların listeyi doldurmasını önler; kullanıcı açıkça değer girerse o geçerlidir                        |
+| Puan filtresinde asgari 150 oy                  | Tek oyla 10 puan alan filmlerin listeyi doldurmasını engeller                                                                             |
+| "En yeni" sıralamasında bugünden sonrası hariç  | Henüz çıkmamış, puansız filmler listenin başına gelmesin                                                                                  |
+| Favoriler önce localStorage'da                  | Hesap gerektirmeden çalışır; `LibraryStorage` arayüzü sayesinde veritabanına geçiş tek adaptör                                            |
+| `useSyncExternalStore` ile kendi store'umuz     | Ek bağımlılık yok, hydration uyuşmazlığı yok, sekmeler arası senkron                                                                      |
+| TMDB isteklerinde 2 yeniden deneme              | İlk açılışta ağ/zaman aşımı/5xx hataları ara sıra olur; kısa bir yeniden deneme kullanıcıya hata sayfası göstermez                        |
+| Görseller özel loader ile doğrudan TMDB CDN'den | TMDB zaten boyutlandırılmış görsel sunar; Next görsel optimizasyonu her afişi ayrıca dönüştürüp ilk yüklemeyi yavaşlatıyordu              |
+| Filtre çipleri tıklanınca hemen uygulanır       | "Uygula" düğmesini unutmak yok; `useOptimistic` sayesinde art arda tıklamalar birbirini ezmez. Elle sayı girişi "Gelişmiş"te kalır        |
+| Sayfalama linklerle                             | SEO dostu, paylaşılabilir, JavaScript olmadan da çalışır                                                                                  |
 
 ## Kullanıcı hesapları
 
