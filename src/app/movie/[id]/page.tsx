@@ -4,11 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LibraryToggle } from "@/components/library-toggle";
 import { MovieGrid } from "@/components/movie-grid";
+import { TrailerButton } from "@/components/movie/trailer-button";
 import { WhereToWatch } from "@/components/movie/where-to-watch";
 import { MoviePoster } from "@/components/movie-poster";
 import { RatingBadge } from "@/components/rating-badge";
 import { tmdbImageSrc, tmdbImageUrl } from "@/lib/tmdb/images";
 import { movieRepository } from "@/lib/movies";
+import { providerLink } from "@/lib/watch/provider-links";
+import type { MovieDetails } from "@/types/movie";
 
 function parseId(raw: string): number | null {
   const id = Number(raw);
@@ -36,6 +39,14 @@ export default function MoviePage({ params }: PageProps<"/movie/[id]">) {
   );
 }
 
+/** The main call to action: the first subscription service that has the film. */
+function firstStreamLink(movie: MovieDetails) {
+  const provider = movie.watch?.stream[0];
+  if (!provider) return null;
+  const link = providerLink(provider.name, movie.title, movie.watch?.link ?? null);
+  return link ? { name: provider.name, href: link.href } : null;
+}
+
 function formatRuntime(min: number | null) {
   if (!min) return null;
   const h = Math.floor(min / 60);
@@ -57,6 +68,7 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
     year: movie.year,
     rating: movie.rating,
   };
+  const watchNow = firstStreamLink(movie);
   const facts = [
     movie.year?.toString(),
     formatRuntime(movie.runtime),
@@ -100,22 +112,26 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
               {movie.overview || "Açıklama bulunmuyor."}
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <LibraryToggle list="favorites" movie={snapshot} variant="full" />
-              <LibraryToggle list="watchlist" movie={snapshot} variant="full" />
-              {movie.trailerYoutubeKey && (
+              {watchNow && (
                 <a
-                  href={`https://www.youtube.com/watch?v=${movie.trailerYoutubeKey}`}
+                  href={watchNow.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-zinc-600 px-4 py-2 text-sm text-zinc-100 hover:border-amber-400 hover:text-amber-400"
+                  className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
                 >
-                  ▶ Fragmanı izle
+                  <span aria-hidden>▶</span> İzle: {watchNow.name}
+                  <span className="sr-only">(yeni sekmede açılır)</span>
                 </a>
               )}
+              {movie.trailerYoutubeKey && (
+                <TrailerButton youtubeKey={movie.trailerYoutubeKey} title={movie.title} />
+              )}
+              <LibraryToggle list="favorites" movie={snapshot} variant="full" />
+              <LibraryToggle list="watchlist" movie={snapshot} variant="full" />
             </div>
             {/* Right under the title: "can I watch it tonight?" decides most clicks. */}
             <div className="pt-4">
-              <WhereToWatch watch={movie.watch} />
+              <WhereToWatch watch={movie.watch} movieTitle={movie.title} />
             </div>
           </div>
         </div>
