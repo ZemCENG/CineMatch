@@ -32,7 +32,7 @@ export function TrailerButton({ youtubeKey, title }: { youtubeKey: string; title
         onClick={open}
         className="inline-flex items-center gap-2 rounded-full border border-zinc-600 px-4 py-2 text-sm text-zinc-100 transition hover:border-amber-400 hover:text-amber-400"
       >
-        <span aria-hidden>▶</span> Fragman
+        ▶ Fragmanı izle
       </button>
       <dialog
         ref={dialog}

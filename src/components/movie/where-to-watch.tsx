@@ -78,7 +78,7 @@ function ProviderRow({ title, action, providers, movieTitle, fallback }: RowProp
       <ul className="flex flex-wrap gap-3">
         {providers.map((p) => {
           const link = providerLink(p.name, movieTitle, fallback);
-          const content = <ProviderTileContent provider={p} action={link ? action : null} />;
+          const content = <ProviderTileContent provider={p} />;
           return (
             <li key={p.id}>
               {link ? (
@@ -104,15 +104,9 @@ function ProviderRow({ title, action, providers, movieTitle, fallback }: RowProp
 }
 
 const tileClass =
-  "group flex items-center gap-2 rounded-xl bg-zinc-900 py-1.5 pr-3 pl-1.5 text-sm text-zinc-200";
+  "flex items-center gap-2 rounded-xl bg-zinc-900 py-1.5 pr-3 pl-1.5 text-sm text-zinc-200";
 
-function ProviderTileContent({
-  provider,
-  action,
-}: {
-  provider: WatchProvider;
-  action: string | null;
-}) {
+function ProviderTileContent({ provider }: { provider: WatchProvider }) {
   const logo = tmdbImageSrc(provider.logoPath);
   return (
     <>
@@ -122,11 +116,6 @@ function ProviderTileContent({
         <span className="size-8 rounded-lg bg-zinc-800" aria-hidden />
       )}
       {provider.name}
-      {action && (
-        <span className="ml-1 text-xs font-medium text-amber-400 group-hover:underline" aria-hidden>
-          {action} ↗
-        </span>
-      )}
     </>
   );
 }
