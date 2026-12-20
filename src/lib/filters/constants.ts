@@ -176,6 +176,41 @@ export const REGION_PRESETS: readonly RegionPreset[] = [
   },
 ];
 
+export type RangeKind = "rating" | "year" | "runtime";
+
+/** A one-click range, e.g. "7+" or "1990s". A missing bound means open-ended. */
+export interface RangePreset {
+  id: string;
+  label: string;
+  min?: number;
+  max?: number;
+}
+
+/**
+ * Ready-made ranges shown as chips. Typing exact numbers is still possible
+ * under "Gelişmiş", but most people only want "good", "recent" or "short".
+ */
+export const RANGE_PRESETS: Record<RangeKind, readonly RangePreset[]> = {
+  rating: [
+    { id: "6", label: "6+", min: 6 },
+    { id: "7", label: "7+", min: 7 },
+    { id: "8", label: "8+", min: 8 },
+  ],
+  year: [
+    { id: "2020s", label: "2020'ler", min: 2020 },
+    { id: "2010s", label: "2010'lar", min: 2010, max: 2019 },
+    { id: "2000s", label: "2000'ler", min: 2000, max: 2009 },
+    { id: "1990s", label: "90'lar", min: 1990, max: 1999 },
+    { id: "1980s", label: "80'ler", min: 1980, max: 1989 },
+    { id: "older", label: "Daha eski", max: 1979 },
+  ],
+  runtime: [
+    { id: "short", label: "90 dk altı", max: 90 },
+    { id: "medium", label: "90–120 dk", min: 90, max: 120 },
+    { id: "long", label: "2 saat üstü", min: 120 },
+  ],
+};
+
 /** Country used for "where to watch" data when `TMDB_REGION` is not set. */
 export const DEFAULT_WATCH_REGION = "TR";
 

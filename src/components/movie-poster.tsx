@@ -1,10 +1,9 @@
 import Image from "next/image";
-import { tmdbImageUrl, type PosterSize } from "@/lib/tmdb/images";
+import { tmdbImageSrc } from "@/lib/tmdb/images";
 
 interface Props {
   path: string | null;
   title: string;
-  size?: PosterSize;
   sizes?: string;
   /** Above-the-fold image: load immediately. */
   eager?: boolean;
@@ -13,16 +12,8 @@ interface Props {
   className?: string;
 }
 
-export function MoviePoster({
-  path,
-  title,
-  size = "w342",
-  sizes,
-  eager,
-  preload,
-  className,
-}: Props) {
-  const src = tmdbImageUrl(path, size);
+export function MoviePoster({ path, title, sizes, eager, preload, className }: Props) {
+  const src = tmdbImageSrc(path);
   return (
     <div
       className={`relative aspect-[2/3] overflow-hidden rounded-lg bg-zinc-800 ${className ?? ""}`}

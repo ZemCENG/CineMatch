@@ -1,10 +1,15 @@
 import "server-only";
 import type { z } from "zod";
 import { getServerEnv } from "@/env";
-import { TmdbError, errorKindFromStatus } from "./errors";
+import { TmdbError, errorKindFromStatus, isTransientTmdbError } from "./errors";
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
-const REQUEST_TIMEOUT_MS = 8_000;
+const REQUEST_TIMEOUT_MS = 6_000;
+/**
+ * Waits before each retry. A cold first request (DNS, TLS, an empty cache)
+ * fails now and then; one quick retry hides that from the user.
+ */
+export const RETRY_DELAYS_MS = [250, 750] as const;
 
 export type QueryValue = string | number | boolean | undefined | null;
 export type QueryParams = Record<string, QueryValue>;
@@ -18,10 +23,13 @@ export function buildTmdbUrl(path: string, params: QueryParams = {}): URL {
   return url;
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * The single place that talks to TMDB. Runs only on the server, so the access
  * token never reaches the browser. Every response is validated with Zod and
- * every failure is normalised into a `TmdbError`.
+ * every failure is normalised into a `TmdbError`. Transient failures
+ * (network, timeout, 429, 5xx) are retried a couple of times.
  */
 export async function tmdbFetch<S extends z.ZodType>(
   path: string,
@@ -31,11 +39,28 @@ export async function tmdbFetch<S extends z.ZodType>(
   const env = getServerEnv();
   const url = buildTmdbUrl(path, { language: env.TMDB_LANGUAGE, ...params });
 
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetchOnce(url, path, schema, env.TMDB_ACCESS_TOKEN);
+    } catch (error) {
+      const delay = RETRY_DELAYS_MS[attempt];
+      if (delay === undefined || !isTransientTmdbError(error)) throw error;
+      await sleep(delay);
+    }
+  }
+}
+
+async function fetchOnce<S extends z.ZodType>(
+  url: URL,
+  path: string,
+  schema: S,
+  token: string,
+): Promise<z.infer<S>> {
   let response: Response;
   try {
     response = await fetch(url, {
       headers: {
-        Authorization: `Bearer ${env.TMDB_ACCESS_TOKEN}`,
+        Authorization: `Bearer ${token}`,
         Accept: "application/json",
       },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

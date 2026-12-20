@@ -15,8 +15,11 @@ export const viewport: Viewport = { themeColor: "#09090b", colorScheme: "dark" }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" className={`${geist.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-zinc-950 text-zinc-100">
+    // Browser extensions (translators, password managers, dark-mode tools)
+    // add attributes to <html> and <body> before React loads. Without this,
+    // that shows up as a hydration error on first load.
+    <html lang="tr" className={`${geist.variable} h-full antialiased`} suppressHydrationWarning>
+      <body className="flex min-h-full flex-col bg-zinc-950 text-zinc-100" suppressHydrationWarning>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-amber-400 focus:px-3 focus:py-2 focus:text-zinc-950"

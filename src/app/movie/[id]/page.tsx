@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LibraryToggle } from "@/components/library-toggle";
 import { MovieGrid } from "@/components/movie-grid";
+import { TrailerButton } from "@/components/movie/trailer-button";
 import { WhereToWatch } from "@/components/movie/where-to-watch";
 import { MoviePoster } from "@/components/movie-poster";
 import { RatingBadge } from "@/components/rating-badge";
-import { tmdbImageUrl } from "@/lib/tmdb/images";
+import { tmdbImageSrc, tmdbImageUrl } from "@/lib/tmdb/images";
 import { movieRepository } from "@/lib/movies";
 
 function parseId(raw: string): number | null {
@@ -49,7 +50,7 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
   const movie = await movieRepository.getDetails(id);
   if (!movie) notFound();
 
-  const backdrop = tmdbImageUrl(movie.backdropPath, "w1280");
+  const backdrop = tmdbImageSrc(movie.backdropPath);
   const snapshot = {
     id: movie.id,
     title: movie.title,
@@ -81,7 +82,6 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
           <MoviePoster
             path={movie.posterPath}
             title={movie.title}
-            size="w500"
             sizes="(max-width: 640px) 60vw, 300px"
             preload
             className="w-48 shrink-0 self-start shadow-2xl sm:w-64"
@@ -104,19 +104,12 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
               <LibraryToggle list="favorites" movie={snapshot} variant="full" />
               <LibraryToggle list="watchlist" movie={snapshot} variant="full" />
               {movie.trailerYoutubeKey && (
-                <a
-                  href={`https://www.youtube.com/watch?v=${movie.trailerYoutubeKey}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-zinc-600 px-4 py-2 text-sm text-zinc-100 hover:border-amber-400 hover:text-amber-400"
-                >
-                  ▶ Fragmanı izle
-                </a>
+                <TrailerButton youtubeKey={movie.trailerYoutubeKey} title={movie.title} />
               )}
             </div>
             {/* Right under the title: "can I watch it tonight?" decides most clicks. */}
             <div className="pt-4">
-              <WhereToWatch watch={movie.watch} />
+              <WhereToWatch watch={movie.watch} movieTitle={movie.title} />
             </div>
           </div>
         </div>
@@ -129,7 +122,7 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
           </h2>
           <ul className="flex snap-x gap-4 overflow-x-auto pb-2">
             {movie.cast.map((person) => {
-              const photo = tmdbImageUrl(person.profilePath, "w185");
+              const photo = tmdbImageSrc(person.profilePath);
               return (
                 <li key={`${person.id}-${person.character}`} className="w-28 shrink-0 snap-start">
                   <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-zinc-800">
@@ -164,7 +157,7 @@ async function MovieDetail({ params }: { params: Promise<{ id: string }> }) {
                 className="relative aspect-video overflow-hidden rounded-lg bg-zinc-800"
               >
                 <Image
-                  src={tmdbImageUrl(path, "w780")!}
+                  src={tmdbImageSrc(path)!}
                   alt={`${movie.title} sahnesi`}
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"

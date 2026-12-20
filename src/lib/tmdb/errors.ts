@@ -25,3 +25,15 @@ export function errorKindFromStatus(status: number): TmdbErrorKind {
   if (status === 429) return "rate_limited";
   return "upstream";
 }
+
+const TRANSIENT_KINDS: ReadonlySet<TmdbErrorKind> = new Set([
+  "network",
+  "timeout",
+  "rate_limited",
+  "upstream",
+]);
+
+/** Failures that may succeed on a second try; the rest never will. */
+export function isTransientTmdbError(error: unknown): boolean {
+  return error instanceof TmdbError && TRANSIENT_KINDS.has(error.kind);
+}

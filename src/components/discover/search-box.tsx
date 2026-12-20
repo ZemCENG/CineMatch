@@ -27,7 +27,7 @@ export function SearchBox({ value, onSearch }: Props) {
   }, [text, value, onSearch]);
 
   return (
-    <div className="relative flex-1">
+    <div className="relative min-w-0 flex-1 basis-64">
       <label htmlFor="movie-search" className="sr-only">
         Film adına göre ara
       </label>

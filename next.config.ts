@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
+    // TMDB images come pre-sized from its CDN; see src/lib/tmdb/image-loader.ts.
+    loader: "custom",
+    loaderFile: "./src/lib/tmdb/image-loader.ts",
     remotePatterns: [new URL("https://image.tmdb.org/t/p/**")],
   },
   turbopack: {
